@@ -1,0 +1,64 @@
+// Сервіс скорочення посилань: Express 5 + PostgreSQL
+require('dotenv').config({ quiet: true }); // змінні з .env → process.env (у Docker їх дає env_file)
+
+const express = require('express');
+const db = require('./db');
+
+const PORT = Number(process.env.PORT ?? 8080);
+
+const app = express();
+
+// 1. Загальні middleware: журнал запитів
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    console.log(req.method, req.originalUrl, res.statusCode, `${Date.now() - start}ms`);
+  });
+  next();
+});
+
+// 2. Розбір тіла: JSON → req.body (лише з Content-Type: application/json)
+app.use(express.json());
+
+// 3. Маршрути
+app.get('/health', async (req, res) => {
+  try {
+    await db.one('SELECT 1 AS ok');
+    res.json({ status: 'ok', database: 'up' });
+  } catch (err) {
+    console.error('Health check:', err.message);
+    res.status(503).json({ status: 'error', database: 'down' });
+  }
+});
+
+
+// 4. Усе, що не збіглося з жодним маршрутом
+app.use((req, res) => {
+  res.status(404).json({ error: 'NOT_FOUND', message: `Шлях ${req.method} ${req.path} не існує` });
+});
+
+// Помилки бази, коли вона недоступна
+const DB_DOWN_CODES = ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', '57P01', '57P03'];
+
+// 5. Обробник помилок (4 аргументи). Express 5 сам передає сюди помилки з async-маршрутів
+app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') { // express.json() не зміг розібрати JSON
+    return res.status(400).json({ error: 'INVALID_JSON', message: 'Тіло запиту — некоректний JSON' });
+  }
+  if (err.status >= 400 && err.status < 500) { // інші помилки розбору тіла, напр. 413 «завелике»
+    return res.status(err.status).json({ error: 'BAD_REQUEST', message: err.message });
+  }
+  console.error(err);
+  if (DB_DOWN_CODES.includes(err.code) || /timeout|terminated/i.test(err.message)) {
+    return res.status(503).json({ error: 'DB_UNAVAILABLE', message: 'База даних недоступна' });
+  }
+  res.status(500).json({ error: 'INTERNAL_ERROR', message: 'Внутрішня помилка сервера' });
+});
+
+app.listen(PORT, (err) => {
+  if (err) {
+    console.error('Не вдалося запустити сервер:', err.message);
+    process.exit(1);
+  }
+  console.log(`Сервер працює: ${process.env.PUBLIC_URL} (документація: ${process.env.PUBLIC_URL}/docs)`);
+});
