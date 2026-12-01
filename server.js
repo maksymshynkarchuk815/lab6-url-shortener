@@ -8,6 +8,7 @@ const YAML = require('yaml');
 const swaggerUi = require('swagger-ui-express');
 const db = require('./db');
 const linksRouter = require('./routes/links');
+const redirectRouter = require('./routes/redirect');
 const { ApiError } = require('./validation');
 
 const PORT = Number(process.env.PORT ?? 8080);
@@ -29,7 +30,8 @@ app.use((req, res, next) => {
 // 2. Розбір тіла: JSON → req.body (лише з Content-Type: application/json)
 app.use(express.json());
 
-// 3. Маршрути
+// 3. Маршрути. Порядок важливий: /docs, /health і /api стоять ПЕРЕД /:code,
+//    інакше «docs» сприймався б як короткий код
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));
 
 app.get('/health', async (req, res) => {
@@ -43,6 +45,7 @@ app.get('/health', async (req, res) => {
 });
 
 app.use('/api/links', linksRouter);
+app.use('/', redirectRouter);
 
 // 4. Усе, що не збіглося з жодним маршрутом
 app.use((req, res) => {
