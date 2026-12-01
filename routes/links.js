@@ -32,6 +32,14 @@ function insertLink(code, url) {
   );
 }
 
+async function findLink(code) {
+  const row = await db.oneOrNone(`SELECT ${COLUMNS} FROM links WHERE code = $1`, [code]);
+  if (!row) {
+    throw new ApiError(404, 'NOT_FOUND', `Посилання з кодом «${code}» не існує`);
+  }
+  return row;
+}
+
 // POST /api/links — створити коротке посилання
 router.post('/', async (req, res) => {
   requireObject(req.body);
@@ -55,6 +63,18 @@ router.post('/', async (req, res) => {
   }
 
   res.status(201).location(`/api/links/${row.code}`).json(toLink(row));
+});
+
+// GET /api/links — усі посилання, новіші першими
+router.get('/', async (req, res) => {
+  const rows = await db.any(`SELECT ${COLUMNS} FROM links ORDER BY created_at DESC, code`);
+  res.json(rows.map(toLink));
+});
+
+// GET /api/links/:code — одне посилання
+router.get('/:code', async (req, res) => {
+  const row = await findLink(req.params.code);
+  res.json(toLink(row));
 });
 
 module.exports = router;
