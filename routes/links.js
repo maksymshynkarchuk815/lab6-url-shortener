@@ -77,4 +77,29 @@ router.get('/:code', async (req, res) => {
   res.json(toLink(row));
 });
 
+// PATCH /api/links/:code — змінити цільову адресу (лише поле url)
+router.patch('/:code', async (req, res) => {
+  requireObject(req.body);
+  rejectUnknownFields(req.body, ['url']);
+  const url = validateUrl(req.body.url);
+
+  const row = await db.oneOrNone(
+    `UPDATE links SET url = $2 WHERE code = $1 RETURNING ${COLUMNS}`,
+    [req.params.code, url],
+  );
+  if (!row) {
+    throw new ApiError(404, 'NOT_FOUND', `Посилання з кодом «${req.params.code}» не існує`);
+  }
+  res.json(toLink(row));
+});
+
+// DELETE /api/links/:code — видалити
+router.delete('/:code', async (req, res) => {
+  const result = await db.result('DELETE FROM links WHERE code = $1', [req.params.code]);
+  if (result.rowCount === 0) {
+    throw new ApiError(404, 'NOT_FOUND', `Посилання з кодом «${req.params.code}» не існує`);
+  }
+  res.sendStatus(204);
+});
+
 module.exports = router;
