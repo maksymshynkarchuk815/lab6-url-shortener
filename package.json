@@ -1,0 +1,17 @@
+{
+  "name": "lab6-url-shortener",
+  "version": "1.0.0",
+  "description": "Сервіс скорочення посилань на Express.js за специфікацією OpenAPI",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "Максим Шинкарчук",
+  "license": "MIT",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg-promise": "^12.9.0"
+  }
+}
