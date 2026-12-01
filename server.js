@@ -1,10 +1,17 @@
-// Сервіс скорочення посилань: Express 5 + PostgreSQL
+// Сервіс скорочення посилань: Express 5 + PostgreSQL + Swagger UI
 require('dotenv').config({ quiet: true }); // змінні з .env → process.env (у Docker їх дає env_file)
 
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
+const YAML = require('yaml');
+const swaggerUi = require('swagger-ui-express');
 const db = require('./db');
 
 const PORT = Number(process.env.PORT ?? 8080);
+
+// Специфікація читається з openapi.yaml під час запуску — у коді вона не дублюється
+const spec = YAML.parse(fs.readFileSync(path.join(__dirname, 'openapi.yaml'), 'utf8'));
 
 const app = express();
 
@@ -21,6 +28,8 @@ app.use((req, res, next) => {
 app.use(express.json());
 
 // 3. Маршрути
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));
+
 app.get('/health', async (req, res) => {
   try {
     await db.one('SELECT 1 AS ok');

@@ -5,13 +5,16 @@
   "main": "server.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "lint:api": "npx @redocly/cli lint openapi.yaml"
   },
   "author": "Максим Шинкарчук",
   "license": "MIT",
   "dependencies": {
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "pg-promise": "^12.9.0"
+    "pg-promise": "^12.9.0",
+    "swagger-ui-express": "^5.0.1",
+    "yaml": "^2.9.1"
   }
 }
