@@ -7,6 +7,8 @@ const express = require('express');
 const YAML = require('yaml');
 const swaggerUi = require('swagger-ui-express');
 const db = require('./db');
+const linksRouter = require('./routes/links');
+const { ApiError } = require('./validation');
 
 const PORT = Number(process.env.PORT ?? 8080);
 
@@ -40,6 +42,7 @@ app.get('/health', async (req, res) => {
   }
 });
 
+app.use('/api/links', linksRouter);
 
 // 4. Усе, що не збіглося з жодним маршрутом
 app.use((req, res) => {
@@ -51,6 +54,9 @@ const DB_DOWN_CODES = ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ETIMEDOUT', '5
 
 // 5. Обробник помилок (4 аргументи). Express 5 сам передає сюди помилки з async-маршрутів
 app.use((err, req, res, next) => {
+  if (err instanceof ApiError) {
+    return res.status(err.status).json({ error: err.error, message: err.message });
+  }
   if (err.type === 'entity.parse.failed') { // express.json() не зміг розібрати JSON
     return res.status(400).json({ error: 'INVALID_JSON', message: 'Тіло запиту — некоректний JSON' });
   }
